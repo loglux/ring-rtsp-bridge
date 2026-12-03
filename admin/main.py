@@ -1082,6 +1082,9 @@ def _on_mqtt_message(client, userdata, msg):
         cam_name   = _camera_name_for_id(camera_id)
         if not cam_name:
             return
+        # "muted": true in camera_meta → keep the camera configured but ignore its events
+        if read_camera_meta().get(cam_name, {}).get("muted"):
+            return
 
         global _last_motion_seen
         with _watchdog_lock:

@@ -396,6 +396,22 @@ def test_mqtt_unknown_camera_id_ignored(env):
     mock_enable.assert_not_called()
 
 
+def test_mqtt_muted_camera_events_ignored(env):
+    meta = json.loads(env["meta"].read_text())
+    meta["test_cam"]["muted"] = True
+    env["meta"].write_text(json.dumps(meta))
+    with patch.object(main, "CAMERA_META_PATH", env["meta"]), \
+         patch.object(main, "_frigate_set_camera_enabled") as mock_enable, \
+         patch.object(main, "_schedule_disable") as mock_sched, \
+         patch.object(main, "_record_motion_event") as mock_record:
+        main._on_mqtt_message(None, None,
+            _FakeMsg("ring/loc1/camera/abc123/motion/state", "ON"))
+
+    mock_enable.assert_not_called()
+    mock_sched.assert_not_called()
+    mock_record.assert_not_called()
+
+
 def test_mqtt_battery_level_saved(env):
     with patch.object(main, "CAMERA_META_PATH", env["meta"]):
         main._on_mqtt_message(None, None,
